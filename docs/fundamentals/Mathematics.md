@@ -139,11 +139,11 @@ Request Shape：Batch size = 1 vs. Batch size = 16
 
 ### 4.1 第一步：首先需要去clarify的几个点
 
-- 模型用的精度Precision是多少：BF16 → 2 bytes
-- Assumed overhead：5 GB
-- Assumed context length = 8192
+- 模型用的精度Precision是多少：假设用BF16 → 2 bytes
+- Assumed overhead是多少：假设用5 GB
+- Assumed context length是多少： 假设用8192
 
-### 4.2 第二步：throughput怎么计算
+### 4.2 第二步：明确Output token rate怎么计算
 
 Output token rate就是throughput，throughput怎么计算？1 / T
 
@@ -152,6 +152,8 @@ Memory time： Tmemory = Bytes Transferred / Memory bandwith
 Compute time：Tcompute = FLOPs / GPU Compute Throughput
 
 T = max（Tmemory ， Tcompute）
+
+为什么取 Max？因为较慢的那个过程决定了理论上最早能完成的时间。
 
 > 这道题里GPU Compute Throughput是题目给的，但是是怎么计算的？
 > 
@@ -164,4 +166,29 @@ Peak FLOPs = 每周期可执行的FLOPs x GPU Clock Frequency
 
 Compute throughput = 1000 x 2 x 10^9 = 2 x 10^12 = 2 TFLOP/s
 
+这是粗略估计，实际做性能分析时，需要确认硬件规格以及使用的是哪种精度、是否启用 Tensor Cores、是否包含稀疏加速等。
+
+### 4.3 第三步：计算Bytes Transferred 和 Tmemory
+
+Bytes Transferred大概包括三部分：
+
+- Model parameter：27B x 2 = 54GB
+- KV cache
+- Assumed Overhead：5 GB
+
+主要的难点是计算KV cache所占的memory
+
+KV cache = 2 x 2 x 16
+
+### 4.4 第四步：计算FLOPs 和 Tcompute
+
+做一次decode需要的计算包括matrix FLOPs和Attention FLOPs：
+
+- matrix FLOPs上面讲过，简单的计算就是2N = 2 x 总参数量27B = 54 GFLOPs
+
+### 4.5 第五步：判断Memory bound 还是Compute bound
+
+第一个办法：如果Tmemory > Tcompute，就是Memory bound，反之就是compute bound
+
+第二个办法：通过roofline model，critical AI是200 TFLOP/s / 2TB/s = 100 FLOPs/Byte，比较FLOPs/Bytes Transferred
 这是粗略估计，实际做性能分析时，需要确认硬件规格以及使用的是哪种精度、是否启用 Tensor Cores、是否包含稀疏加速等。
