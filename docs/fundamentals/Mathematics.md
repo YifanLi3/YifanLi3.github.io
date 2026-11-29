@@ -178,7 +178,7 @@ Bytes Transferred大概包括三部分：
 
 主要的难点是计算KV cache所占的memory
 
-KV cache = 2 x 2 x 16
+KV cache = 2 x 2 x 16 x 4 x 256 x 8192 x B = 0.54B GB
 
 ### 4.4 第四步：计算FLOPs 和 Tcompute
 
