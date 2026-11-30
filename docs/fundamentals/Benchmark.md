@@ -58,3 +58,68 @@ TTS 的 LLM 生成的是 speech token（语音 token），它不能直接播放�
 
 1. 让每个请求更快（L 变小）：吞吐上升，延迟也下降，两全其美。
 2. 同时处理更多请求（N 变大）：吞吐上升，但每个请求可能等得更久。
+
+## 5. Interview Question
+
+**LLM Serving Throughput vs Latency Analysis**
+
+**System Setup**
+
+- Model：Llama-style 8B BF16
+- GPU：1 × H100 80GB
+- Inference Engine：vLLM
+- Input Length：1,024 tokens
+- Output Length：256 tokens
+- Traffic：固定并发数、Closed-loop Benchmark
+
+**Benchmark Results**
+
+| Concurrency | Output tok/s | Avg TTFT | Avg TPOT | GPU Util |
+| --- | --- | --- | --- | --- |
+| 1 | 120 | 40 ms | 8 ms | 35% |
+| 4 | 420 | 55 ms | 9 ms | 58% |
+| 8 | 760 | 75 ms | 10 ms | 78% |
+| 16 | 1,150 | 130 ms | 13 ms | 91% |
+| 32 | 1,300 | 350 ms | 24 ms | 96% |
+| 64 | 1,320 | 900 ms | 48 ms | 98% |
+
+围绕这些数据，回答：
+
+> **Concurrency 指的是一条或者多条 Request 吗？**
+> 
+
+Concurrency指的是同一时间处于处理中，尚未完成的request数量，c=32，不代表GPU每轮Forward都会处理32个请求，可能有request在waiting queue里
+
+> 为什么 Concurrency 从 1 增加到 16，Throughput 大幅增长？
+> 
+
+原因是GPU可以把多个请求组成Batch，复用模型权重，增加有效矩阵计算规模，提高GPU的资源利用效率
+
+> 为什么 Concurrency 从 32 增加到 64，Throughput 几乎不再增长？
+> 
+
+情况A：GPU compute已经接近饱和，compute bound
+
+情况B：GPU每秒读取的模型权重和kv cache已经接近带宽上限
+
+情况C：KV Cache容量不足，假设KV Cache Pool最多只能容纳32个当前长度的request，虽然c翻倍，但实际的Batch Size并没有增加
+
+情况D：Scheduler本身限制了Batch Size，内部有设置的参数限制了最大batch size
+
+> 为什么 GPU Utilization 达到 98%，仍不能直接判断是 Compute-bound？
+> 
+
+> 如果要求 P99 TTFT 小于 500 ms，能不能根据这张表直接选择 Concurrency = 16？为什么？
+> 
+
+> 如果你是 vLLM Engineer，下一步会收集哪些指标来定位瓶颈？
+> 
+
+> 如何区分 Prefill Bottleneck、Decode Bottleneck、Scheduler Bottleneck？
+> 
+
+> 如果引入 Chunked Prefill，你会预期哪些指标发生变化？如何验证？
+> 
+
+> 为什么不能仅凭这一组 Benchmark 断言 vLLM 已经达到最大性能？
+>
