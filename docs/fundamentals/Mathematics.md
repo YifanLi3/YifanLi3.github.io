@@ -112,11 +112,11 @@ Roofline 的斜线表示「数据供应能力限制计算速度」，横线表�
 
 ## **5. Cost per Token**
 
-\[
+$$
 \text{Cost per 1M tokens} =
-\frac{\text{GPU cost per hour}\times 10^6}
-{\text{Output tokens/sec}\times3600}
-\]
+\frac{\text{GPU cost per hour} \times 10^6}
+     {\text{Output tokens/sec} \times 3600}
+$$
 
 所以更贵的 GPU 不一定意味着更贵的 inference。
 ## 6. Interview question
