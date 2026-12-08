@@ -110,7 +110,16 @@ X = [2,3/8,9], W = [4, 5 / 6, 7],
 
 Roofline 的斜线表示「数据供应能力限制计算速度」，横线表示「数据已经供应得足够快，但 GPU 计算单元本身达到极限」。斜线表示假设 GPU 有足够大的工作量、足够的并行度和理想的执行效率，那么这个区域的理论性能上限由 HBM Bandwidth 决定。
 
-## 5. Interview question
+## **5. Cost per Token**
+
+\[
+\text{Cost per 1M tokens} =
+\frac{\text{GPU cost per hour}\times 10^6}
+{\text{Output tokens/sec}\times3600}
+\]
+
+所以更贵的 GPU 不一定意味着更贵的 inference。
+## 6. Interview question
 
 来看一道LLM Inference 性能估算面试题练练手，给定下面的model/gpu/request parameters：
 
