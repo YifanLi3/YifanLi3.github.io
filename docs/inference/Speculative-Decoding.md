@@ -45,10 +45,10 @@ accepted = uniform_noise * draft_at_draft < target_at_draft
 accepted_count = accepted.long().cumprod(dim=1).sum(dim=1)
 ```
 
-假设draft token一次可以预测3个token，整个vocab size简单起见就设为5，那么如果是2个request，draft_tokens的维度就是2 3，target就是2 4 5
+假设draft token一次可以预测3个token，整个vocab size简单起见就设为5，那么如果是2个request，draft_tokens的维度就是[2, 3]，target就是[2, 4, 5]
 
 - 首先将draft_tokens数据类型转换为int64，因为gather要求的，然后再通过unsqueeze增加一个维度
-- 第二步按照token_index第3维对应的vocab位置得到每个token的预测概率，假设第一个request的token_index是2 0 3，那么就取2 0 3对应的预测概率0.5 0.4 0.1，最后再squeeze是因为用了gather后result是和token_index的维度一样，不再跟target维度一致，所以要把最后一维是1去掉
+- 第二步按照token_index第3维对应的vocab位置得到每个token的预测概率，假设第一个request的token_index是[2, 0, 3]，那么就取[2, 0, 3]对应的预测概率[0.5 0.4 0.1]，最后再squeeze是因为用了gather后result是和token_index的维度一样，不再跟target维度一致，所以要把最后一维是1去掉
     
     !Screenshot 2026-12-07 at 10.50.05 PM.png
     
