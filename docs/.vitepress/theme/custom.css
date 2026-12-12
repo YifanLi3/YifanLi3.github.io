@@ -1,0 +1,46 @@
+.VPHome > :not(.code-rain) {
+  position: relative;
+  z-index: 1;
+}
+
+.VPHome .vp-doc > div {
+  padding-bottom: 48px;
+}
+
+.VPHome .vp-doc strong {
+  font-weight: 700;
+  color: #76b900;
+}
+
+.VPHome .vp-doc p,
+.VPHome .vp-doc li,
+.VPHome .vp-doc h2 {
+  color: var(--vp-c-text-1);
+  font-weight: 500;
+  text-shadow:
+    0 0 4px var(--vp-c-bg),
+    0 0 8px var(--vp-c-bg),
+    0 0 12px var(--vp-c-bg);
+}
+
+.VPHome .vp-doc h2::before {
+  content: '>';
+  margin-right: 10px;
+  font-family: var(--vp-font-family-mono);
+  font-weight: 700;
+  color: #76b900;
+  text-shadow: 0 0 8px rgba(118, 185, 0, 0.6);
+}
+
+.typewriter-cursor {
+  margin-left: 2px;
+  font-weight: 400;
+  color: #76b900;
+  animation: typewriter-blink 1s step-end infinite;
+}
+
+@keyframes typewriter-blink {
+  50% {
+    opacity: 0;
+  }
+}

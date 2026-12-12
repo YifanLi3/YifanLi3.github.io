@@ -1,33 +1,31 @@
 import { defineConfig, type DefaultTheme } from 'vitepress'
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 // 顶部导航：与 Datawhale 使用相同的组织方式
 const nav: DefaultTheme.NavItem[] = [
   {
-    text: '首页',
+    text: 'Home',
     link: '/'
   },
   {
-    text: 'Part I',
-    link: '/fundamentals/Mathematics'
+    text: 'AI Infra 101',
+    items: [
+      { text: 'Overview', link: '/ai-infra-notes/' },
+      { text: 'Part I — Foundations', link: '/fundamentals/Mathematics' },
+      { text: 'Part II — Inference Techniques', link: '/inference/Prefill-and-Decode' },
+      { text: 'Part III — Parallelism Techniques', link: '/parallelism/Four-parallelism' },
+      { text: 'Part IV — SGLang-Omni', link: '/sglang-omni/DiT' }
+    ]
   },
   {
-    text: 'Part II',
-    link: '/inference/Paged-Attention'
-  },
-  {
-    text: 'Part III',
-    link: '/parallelism/Four-parallelism'
-  },
-  {
-    text: 'Part IV',
-    link: '/sglang-omni/DiT'
+    text: 'Agent Sandbox 101',
+    link: '/agent-sandbox/'
   }
 ]
 
-// 左侧目录
-const sidebar: DefaultTheme.SidebarItem[] = [
+// AI Infra 101 左侧目录
+const infraSidebar: DefaultTheme.SidebarItem[] = [
   {
     text: 'Part I — Foundations',
     collapsed: false,
@@ -118,8 +116,32 @@ const sidebar: DefaultTheme.SidebarItem[] = [
   }
 ]
 
-const homeContent = [
-  '# Yifan\'s AI Infra Notes',
+// Agent Sandbox 101 左侧目录
+const agentSandboxSidebar: DefaultTheme.SidebarItem[] = [
+  {
+    text: 'Agent Sandbox 101',
+    collapsed: false,
+    items: [
+      {
+        text: '简介',
+        link: '/agent-sandbox/'
+      }
+    ]
+  }
+]
+
+const sidebar: DefaultTheme.Sidebar = {
+  '/ai-infra-notes/': infraSidebar,
+  '/fundamentals/': infraSidebar,
+  '/inference/': infraSidebar,
+  '/parallelism/': infraSidebar,
+  '/sglang-omni/': infraSidebar,
+  '/agent-sandbox/': agentSandboxSidebar
+}
+
+// AI Infra 101 目录页由侧边栏自动生成，不要手动编辑 docs/ai-infra-notes/index.md
+const notesIndexContent = [
+  '# AI Infra 101',
   '',
   'Welcome to my AI Infrastructure learning notes!',
   '',
@@ -129,29 +151,31 @@ const homeContent = [
   ''
 ]
 
-for (const section of sidebar) {
+for (const section of infraSidebar) {
   if (!section.text || !section.items) continue
 
-  homeContent.push(`### ${section.text}`, '')
+  notesIndexContent.push(`### ${section.text}`, '')
 
   for (const item of section.items) {
     if (item.text && item.link) {
-      homeContent.push(`- [${item.text}](${item.link})`)
+      notesIndexContent.push(`- [${item.text}](${item.link})`)
     }
   }
 
-  homeContent.push('')
+  notesIndexContent.push('')
 }
 
+const notesIndexDir = resolve(process.cwd(), 'docs/ai-infra-notes')
+mkdirSync(notesIndexDir, { recursive: true })
 writeFileSync(
-  resolve(process.cwd(), 'docs/index.md'),
-  homeContent.join('\n'),
+  resolve(notesIndexDir, 'index.md'),
+  notesIndexContent.join('\n'),
   'utf-8'
 )
 
 export default defineConfig({
-  title: "Yifan's AI Infra Notes",
-  description: 'AI Infrastructure Learning Notes',
+  title: 'Yifan Li',
+  description: 'Infra @ NVIDIA · AI Infra, Inference, Agent Sandbox',
 
   lang: 'zh-CN',
   base: '/',
