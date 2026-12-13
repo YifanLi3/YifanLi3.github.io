@@ -1,8 +1,5 @@
 import { defineConfig, type DefaultTheme } from 'vitepress'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
-// 顶部导航：与 Datawhale 使用相同的组织方式
 const nav: DefaultTheme.NavItem[] = [
   {
     text: 'Home',
@@ -12,10 +9,10 @@ const nav: DefaultTheme.NavItem[] = [
     text: 'AI Infra 101',
     items: [
       { text: 'Overview', link: '/ai-infra-notes/' },
-      { text: 'Part I — Foundations', link: '/fundamentals/Mathematics' },
-      { text: 'Part II — Inference Techniques', link: '/inference/Prefill-and-Decode' },
-      { text: 'Part III — Parallelism Techniques', link: '/parallelism/Four-parallelism' },
-      { text: 'Part IV — SGLang-Omni', link: '/sglang-omni/DiT' }
+      { text: 'Part I — Foundations', link: '/ai-infra-notes/fundamentals/Mathematics' },
+      { text: 'Part II — Inference Techniques', link: '/ai-infra-notes/inference/Prefill-and-Decode' },
+      { text: 'Part III — Parallelism Techniques', link: '/ai-infra-notes/parallelism/Four-parallelism' },
+      { text: 'Part IV — SGLang-Omni', link: '/ai-infra-notes/sglang-omni/DiT' }
     ]
   },
   {
@@ -32,23 +29,23 @@ const infraSidebar: DefaultTheme.SidebarItem[] = [
     items: [
       {
         text: '第 1 章 Mathematics',
-        link: '/fundamentals/Mathematics'
+        link: '/ai-infra-notes/fundamentals/Mathematics'
       },
       {
         text: '第 2 章 Benchmark',
-        link: '/fundamentals/Benchmark'
+        link: '/ai-infra-notes/fundamentals/Benchmark'
       },
       {
         text: '第 3 章 Profilling',
-        link: '/fundamentals/Profilling'
+        link: '/ai-infra-notes/fundamentals/Profilling'
       },
       {
         text: '第 4 章 MoE',
-        link: '/fundamentals/MoE'
+        link: '/ai-infra-notes/fundamentals/MoE'
       },
       {
         text: '第 5 章 Kernel',
-        link: '/fundamentals/Kernel'
+        link: '/ai-infra-notes/fundamentals/Kernel'
       }
     ]
   },
@@ -58,23 +55,23 @@ const infraSidebar: DefaultTheme.SidebarItem[] = [
     items: [
       {
         text: '第 1 章 Prefill and Decode',
-        link: '/inference/Prefill-and-Decode'
+        link: '/ai-infra-notes/inference/Prefill-and-Decode'
       },
       {
         text: '第 2 章 Paged Attention',
-        link: '/inference/Paged-Attention'
+        link: '/ai-infra-notes/inference/Paged-Attention'
       },
       {
         text: '第 3 章 Continuous Batching',
-        link: '/inference/Continuous-Batching'
+        link: '/ai-infra-notes/inference/Continuous-Batching'
       },
       {
         text: '第 4 章 Prefix Caching',
-        link: '/inference/Prefix-Caching'
+        link: '/ai-infra-notes/inference/Prefix-Caching'
       },
       {
         text: '第 5 章 Speculative Decoding',
-        link: '/inference/Speculative-Decoding'
+        link: '/ai-infra-notes/inference/Speculative-Decoding'
       }
     ]
   },
@@ -84,23 +81,23 @@ const infraSidebar: DefaultTheme.SidebarItem[] = [
     items: [
       {
         text: '第 1 章 四种 Parallelism',
-        link: '/parallelism/Four-parallelism'
+        link: '/ai-infra-notes/parallelism/Four-parallelism'
       },
       {
         text: '第 2 章 TP (Tensor Parallelism)',
-        link: '/parallelism/Tensor-parallelism'
+        link: '/ai-infra-notes/parallelism/Tensor-parallelism'
       },
       {
         text: '第 3 章 PP (Pipeline Parallelism)',
-        link: '/parallelism/Pipeline-parallelism'
+        link: '/ai-infra-notes/parallelism/Pipeline-parallelism'
       },
       {
         text: '第 4 章 DP (Data Parallelism)',
-        link: '/parallelism/Data-parallelism'
+        link: '/ai-infra-notes/parallelism/Data-parallelism'
       },
       {
         text: '第 5 章 EP (Expert Parallelism)',
-        link: '/parallelism/Expert-parallelism'
+        link: '/ai-infra-notes/parallelism/Expert-parallelism'
       }
     ]
   },
@@ -110,7 +107,7 @@ const infraSidebar: DefaultTheme.SidebarItem[] = [
     items: [
       {
         text: '第 1 章 DiT',
-        link: '/sglang-omni/DiT'
+        link: '/ai-infra-notes/sglang-omni/DiT'
       }
     ]
   }
@@ -132,46 +129,8 @@ const agentSandboxSidebar: DefaultTheme.SidebarItem[] = [
 
 const sidebar: DefaultTheme.Sidebar = {
   '/ai-infra-notes/': infraSidebar,
-  '/fundamentals/': infraSidebar,
-  '/inference/': infraSidebar,
-  '/parallelism/': infraSidebar,
-  '/sglang-omni/': infraSidebar,
   '/agent-sandbox/': agentSandboxSidebar
 }
-
-// AI Infra 101 目录页由侧边栏自动生成，不要手动编辑 docs/ai-infra-notes/index.md
-const notesIndexContent = [
-  '# AI Infra 101',
-  '',
-  'Welcome to my AI Infrastructure learning notes!',
-  '',
-  'This site documents my exploration of LLM inference, GPU computing, and distributed systems.',
-  '',
-  '## 📚 Learning Topics',
-  ''
-]
-
-for (const section of infraSidebar) {
-  if (!section.text || !section.items) continue
-
-  notesIndexContent.push(`### ${section.text}`, '')
-
-  for (const item of section.items) {
-    if (item.text && item.link) {
-      notesIndexContent.push(`- [${item.text}](${item.link})`)
-    }
-  }
-
-  notesIndexContent.push('')
-}
-
-const notesIndexDir = resolve(process.cwd(), 'docs/ai-infra-notes')
-mkdirSync(notesIndexDir, { recursive: true })
-writeFileSync(
-  resolve(notesIndexDir, 'index.md'),
-  notesIndexContent.join('\n'),
-  'utf-8'
-)
 
 export default defineConfig({
   title: 'Yifan Li',

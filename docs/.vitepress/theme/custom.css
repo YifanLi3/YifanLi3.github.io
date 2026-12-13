@@ -32,6 +32,15 @@
   text-shadow: 0 0 8px rgba(118, 185, 0, 0.6);
 }
 
+.notes-index .custom-block {
+  --vp-custom-block-font-size: 16px;
+  padding: 20px 24px 12px;
+}
+
+.notes-index .custom-block-title {
+  font-size: 18px;
+}
+
 .typewriter-cursor {
   margin-left: 2px;
   font-weight: 400;
