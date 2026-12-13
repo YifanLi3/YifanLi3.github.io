@@ -8,6 +8,6 @@ pageClass: notes-index
 This site documents my exploration of LLM inference, GPU computing, and distributed systems.
 :::
 
-## 📚 Learning Topics
+## Learning Topics
 
 <SidebarToc path="/ai-infra-notes/" />

@@ -116,12 +116,60 @@ const infraSidebar: DefaultTheme.SidebarItem[] = [
 // Agent Sandbox 101 左侧目录
 const agentSandboxSidebar: DefaultTheme.SidebarItem[] = [
   {
-    text: 'Agent Sandbox 101',
+    text: 'Part I — Fundamentals',
     collapsed: false,
     items: [
       {
-        text: '简介',
-        link: '/agent-sandbox/'
+        text: 'Overview',
+        link: '/agent-sandbox/fundamentals/Overview'
+      },
+      {
+        text: '第 1 章 Process',
+        link: '/agent-sandbox/fundamentals/Process'
+      },
+      {
+        text: '第 2 章 System Call',
+        link: '/agent-sandbox/fundamentals/System-Call'
+      },
+      {
+        text: '第 3 章 Namespace',
+        link: '/agent-sandbox/fundamentals/Namespace'
+      },
+      {
+        text: '第 4 章 Filesystem',
+        link: '/agent-sandbox/fundamentals/Filesystem'
+      },
+      {
+        text: '第 5 章 Network Isolation',
+        link: '/agent-sandbox/fundamentals/Network'
+      },
+      {
+        text: '第 6 章 cgroups',
+        link: '/agent-sandbox/fundamentals/Cgroups'
+      },
+      {
+        text: '第 7 章 Seccomp & Capabilities',
+        link: '/agent-sandbox/fundamentals/Seccomp'
+      },
+      {
+        text: '第 8 章 Container Runtime',
+        link: '/agent-sandbox/fundamentals/Container-Runtime'
+      },
+      {
+        text: '第 9 章 Container 的边界与 gVisor',
+        link: '/agent-sandbox/fundamentals/gVisor'
+      },
+      {
+        text: '第 10 章 KVM / Firecracker',
+        link: '/agent-sandbox/fundamentals/Firecracker'
+      },
+      {
+        text: '第 11 章 Distributed Sandbox',
+        link: '/agent-sandbox/fundamentals/Distributed-Sandbox'
+      },
+      {
+        text: '第 12 章 Agent Sandbox 实战',
+        link: '/agent-sandbox/fundamentals/Agent-Sandbox'
       }
     ]
   }
