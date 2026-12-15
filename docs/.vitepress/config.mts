@@ -7,13 +7,7 @@ const nav: DefaultTheme.NavItem[] = [
   },
   {
     text: 'AI Infra 101',
-    items: [
-      { text: 'Overview', link: '/ai-infra-notes/' },
-      { text: 'Part I — Foundations', link: '/ai-infra-notes/fundamentals/Mathematics' },
-      { text: 'Part II — Inference Techniques', link: '/ai-infra-notes/inference/Prefill-and-Decode' },
-      { text: 'Part III — Parallelism Techniques', link: '/ai-infra-notes/parallelism/Four-parallelism' },
-      { text: 'Part IV — SGLang-Omni', link: '/ai-infra-notes/sglang-omni/DiT' }
-    ]
+    link: '/ai-infra-notes/'
   },
   {
     text: 'Agent Sandbox 101',
@@ -36,15 +30,19 @@ const infraSidebar: DefaultTheme.SidebarItem[] = [
         link: '/ai-infra-notes/fundamentals/Benchmark'
       },
       {
-        text: '第 3 章 Profilling',
+        text: '第 3 章 Benchmark 实践',
+        link: '/ai-infra-notes/fundamentals/Benchmark-Practice'
+      },
+      {
+        text: '第 4 章 Profilling',
         link: '/ai-infra-notes/fundamentals/Profilling'
       },
       {
-        text: '第 4 章 MoE',
+        text: '第 5 章 MoE',
         link: '/ai-infra-notes/fundamentals/MoE'
       },
       {
-        text: '第 5 章 Kernel',
+        text: '第 6 章 Kernel',
         link: '/ai-infra-notes/fundamentals/Kernel'
       }
     ]

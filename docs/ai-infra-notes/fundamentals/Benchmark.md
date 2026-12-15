@@ -59,7 +59,76 @@ TTS 的 LLM 生成的是 speech token（语音 token），它不能直接播放�
 1. 让每个请求更快（L 变小）：吞吐上升，延迟也下降，两全其美。
 2. 同时处理更多请求（N 变大）：吞吐上升，但每个请求可能等得更久。
 
-## 5. Interview Question
+## 5. Benchmark Result Analysis
+
+### 现象1: 请求速率request rate上升，但ITL变差，有以下几个可能原因：
+
+| **原因** | **ITL 的表现** | **怎么验证** |
+| --- | --- | --- |
+| batch 变大，每一步本来就更慢 | 随负载平滑上升，中位数和 P99 一起涨 | 日志里 `#running-req` 变大，ITL 跟着慢慢涨 |
+| CUDA graph 用不了 | 在某个负载点突然跳一截 | 日志里 `cuda graph: False`，同时 `#running-req` 超过 `--cuda-graph-max-bs`
+把  `--cuda-graph-max-bs` 调大后重跑同样的负载。如果 ITL 的突变消失或往后推，就基本证实了这个假设 |
+| prefill 插进来打断 decode | 中位数还行，P99 很高（偶尔卡一下） | 日志里 `Prefill batch` 很频繁，`#new-token` 很大 |
+| KV cache 满了，触发 retraction | 出现卡顿，被踢的请求还要重新 prefill | 日志里有 `KV cache pool is full. Retract requests.`，`token usage` 接近 1.0 |
+| 上下文越来越长 | 跟 batch 变大类似，平滑上升 | 输入或输出很长时，attention 读 KV cache 的量变大 |
+
+前两种的区别在于形状：batch 变大是"一条斜坡"，CUDA graph 失效是"一个台阶"。
+
+### 现象 2：request rate 上升，TTFT 变差
+
+- 请求在排队：rate 超过了服务器的处理能力，请求进不来。表现是日志里 `#queue-req` 持续增长，不回落。
+- KV cache 满了：没有空间接新请求，只能等别人生成完。表现是 `token usage` 接近 1.0，同时 `#queue-req` 在增长。
+- `--max-running-requests` 到顶了：KV cache 还有空间，但正在跑的请求数已经到上限。表现是 `#running-req` 一直卡在同一个数上。
+- prefill 本身变慢：输入很长，或者一次 prefill 要处理的 token 很多。长输入还会被 chunked prefill 切成好几段，分多步做完。可以看 `#new-token` 的大小。
+- prefix cache 命中率低：本可以复用的 KV 没复用上，要重新算。可以看 `#cached-token` 是否接近 0。
+
+### 现象 3：request rate 上升，throughput 不再上升
+
+说明服务器已经饱和，这时可以看是哪种资源先到顶：
+
+- `token usage` 接近 1.0：卡在 KV cache 显存；
+- `#running-req` 卡在一个固定值：卡在 `--max-running-requests`；
+- 两者都没满，但 `gen throughput` 不涨：卡在 GPU 算力或带宽上。
+
+这时 `#queue-req` 会持续增长，TTFT 会大幅变差。
+
+### 现象 4：ITL 的 P99 远高于中位数
+
+说明大部分时候正常，偶尔会卡顿。常见原因：
+
+- prefill 插进来打断 decode（最常见）；
+- retraction 之后重新 prefill；
+- CPU 端偶尔卡住，比如 Python 垃圾回收（GC）、调度器开销等。
+
+### 现象 5：负载很低，ITL 也很差
+
+这时问题跟负载无关：
+
+- CUDA graph 被关掉了（启动参数里有 `--disable-cuda-graph`），日志会一直显示 `cuda graph: False`；
+- 多卡张量并行（TP）的通信开销大；
+- 模型太大，每一步读权重就要花很多时间（小 batch 时 decode 主要卡在显存带宽）。
+
+### 现象 6：throughput 很低，但服务器明显没跑满
+
+瓶颈不在 GPU 上：
+
+- 客户端发得不够快：rate 设得太低，或者 `--max-concurrency` 卡住了；
+- `#running-req` 一直很小，`#queue-req` 是 0：说明请求根本没送到，不是服务器处理不过来。
+
+## 6. Benchmark 标准流程
+
+- 写实验计划：要测什么、对比哪些方案、预期结果是什么
+- 准备环境：下载模型、准备脚本、挂载存储
+- 冒烟测试：用最小规模跑通整个流程
+    - 目的：确认服务能启动、脚本没错、结果能成功保存、数字大致合理
+    - 规模：少量请求、1–2 个负载点，几分钟内跑完
+    - 什么时候做：新脚本、换了模型/硬件/参数/版本的时候；完全相同的配置重跑时可以跳过
+- 精度验证：确认模型输出质量没有下降（量化方案尤其要做）
+- 正式测试：扫描完整的负载范围，记录 TTFT、ITL、吞吐等指标
+- 分析原因：对意外的结果做 profiling 和对照实验
+- 写报告：给出结论、数据图、原因分析和下一步建议
+
+## 7. Interview Question
 
 **LLM Serving Throughput vs Latency Analysis**
 
