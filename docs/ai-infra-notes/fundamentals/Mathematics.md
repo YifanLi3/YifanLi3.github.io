@@ -104,9 +104,12 @@ X = [2,3/8,9], W = [4, 5 / 6, 7],
 
 ## 4. Roofline Model
 
+![Roofline Model](/images/roofline-model.png)
+
 计算性能 (FLOP/s) = AI (FLOP/Bytes) x bandwidth (Bytes/s)
 
-为什么斜线是 Memory-bound，横线是 Compute-bound？
+>为什么斜线是 Memory-bound，横线是 Compute-bound？
+>
 
 Roofline 的斜线表示「数据供应能力限制计算速度」，横线表示「数据已经供应得足够快，但 GPU 计算单元本身达到极限」。斜线表示假设 GPU 有足够大的工作量、足够的并行度和理想的执行效率，那么这个区域的理论性能上限由 HBM Bandwidth 决定。
 
