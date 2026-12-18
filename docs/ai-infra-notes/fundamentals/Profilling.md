@@ -21,3 +21,10 @@ profilling：Profiling 则记录程序内部的执行，CPU 在运行哪些 oper
     3. 吞吐上不去，就检查实际 batch、并发和计算 / 通信等待。
     4. 指标决定从哪里查，但本身不是原因的证明
 3. **验证假设和改动。** 在相同 rank、相同执行阶段采集短 trace，把可疑事件对应到代码。每次集中改一个问题，确认目标开销减少，再关闭 profiler，重复跑同条件 benchmark，并补正确性检查。
+
+
+## 3. Profilling tools
+| py-spy | CPU上的Python函数和代码行 |
+| --- | --- |
+| torch profiler | PyTorch算子，以及这些算子对应的GPU kernel |
+| nsys | 整个系统的CPU和GPU时间线，包括CUDA调用、kernel、内存复制 |

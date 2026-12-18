@@ -128,7 +128,11 @@ TTS 的 LLM 生成的是 speech token（语音 token），它不能直接播放�
 - 分析原因：对意外的结果做 profiling 和对照实验
 - 写报告：给出结论、数据图、原因分析和下一步建议
 
-## 7. Interview Question
+## 7. Microbenchmark
+
+benchmark时，有时会用到microbenchmark（微基准测试），就是单独把一个函数拿出来，用假输入反复跑，测它的耗时。microbenchmark 的好处。 跑一次只要几秒，不用启动整个 server、不用加载模型，噪声也小，适合快速试各种改法。
+
+## 8. Interview Question
 
 **LLM Serving Throughput vs Latency Analysis**
 
