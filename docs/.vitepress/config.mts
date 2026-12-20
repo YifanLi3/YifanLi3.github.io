@@ -74,33 +74,71 @@ const infraSidebar: DefaultTheme.SidebarItem[] = [
     ]
   },
   {
-    text: 'Part III — Parallelism Techniques',
+    text: 'Part III — Distributed Inference',
     collapsed: false,
     items: [
       {
-        text: '第 1 章 四种 Parallelism',
-        link: '/ai-infra-notes/parallelism/Four-parallelism'
+        text: '第 1 章 Overview',
+        link: '/ai-infra-notes/distributed-inference/Overview'
       },
       {
-        text: '第 2 章 TP (Tensor Parallelism)',
-        link: '/ai-infra-notes/parallelism/Tensor-parallelism'
+        text: '第 2 章 Collective Primitives',
+        link: '/ai-infra-notes/distributed-inference/Collective-Primitives'
       },
       {
-        text: '第 3 章 PP (Pipeline Parallelism)',
-        link: '/ai-infra-notes/parallelism/Pipeline-parallelism'
+        text: '第 3 章 四种 Parallelism',
+        link: '/ai-infra-notes/distributed-inference/Four-parallelism'
       },
       {
-        text: '第 4 章 DP (Data Parallelism)',
-        link: '/ai-infra-notes/parallelism/Data-parallelism'
+        text: '第 4 章 TP (Tensor Parallelism)',
+        link: '/ai-infra-notes/distributed-inference/Tensor-parallelism'
       },
       {
-        text: '第 5 章 EP (Expert Parallelism)',
-        link: '/ai-infra-notes/parallelism/Expert-parallelism'
+        text: '第 5 章 PP (Pipeline Parallelism)',
+        link: '/ai-infra-notes/distributed-inference/Pipeline-parallelism'
+      },
+      {
+        text: '第 6 章 DP (Data Parallelism)',
+        link: '/ai-infra-notes/distributed-inference/Data-parallelism'
+      },
+      {
+        text: '第 7 章 EP (Expert Parallelism)',
+        link: '/ai-infra-notes/distributed-inference/Expert-parallelism'
       }
     ]
   },
   {
-    text: 'Part IV — SGLang-Omni',
+    text: 'Part IV — Inference Runtime',
+    collapsed: false,
+    items: [
+      {
+        text: '第 1 章 Model Runner',
+        link: '/ai-infra-notes/inference-runtime/Model-Runner'
+      },
+      {
+        text: '第 2 章 Attention Backend',
+        link: '/ai-infra-notes/inference-runtime/Attention-Backend'
+      },
+      {
+        text: '第 3 章 CUDA Stream and Async Execution',
+        link: '/ai-infra-notes/inference-runtime/CUDA-Stream-and-Async-Execution'
+      },
+      {
+        text: '第 4 章 CUDA Graph',
+        link: '/ai-infra-notes/inference-runtime/CUDA-Graph'
+      },
+      {
+        text: '第 5 章 PyTorch Compilation Runtime',
+        link: '/ai-infra-notes/inference-runtime/PyTorch-Compilation-Runtime'
+      },
+      {
+        text: '第 6 章 Distributed Runtime',
+        link: '/ai-infra-notes/inference-runtime/Distributed-Runtime'
+      }
+    ]
+  },
+  {
+    text: 'Part V — SGLang-Omni',
     collapsed: false,
     items: [
       {

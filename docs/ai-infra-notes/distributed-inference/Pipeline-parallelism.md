@@ -1,4 +1,4 @@
-# 第 3 章 PP (Pipeline Parallelism)
+# 第 5 章 PP (Pipeline Parallelism)
 ## 1. PP 到底在切什么？
 
 PP = 按模型的层（Layer）切分，让不同 GPU 负责不同的 Transformer Layers。

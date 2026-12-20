@@ -1,4 +1,4 @@
-# 第 5 章 EP (Expert Parallelism)
+# 第 7 章 EP (Expert Parallelism)
 ## 1. EP 的完整工作流程
 
 假设 Token A 在 GPU 0 上，Router 选择了 Expert 2 和 Expert 5。

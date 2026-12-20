@@ -1,4 +1,4 @@
-# 第 2 章 TP (Tensor Parallelism)
+# 第 4 章 TP (Tensor Parallelism)
 
 ## 1. TP 到底是什么？为什么需要它？
 
@@ -44,7 +44,7 @@ Row Parallel：按行切
 
 注意：这是基于Y = XW 的矩阵方向约定。PyTorch Linear 的权重存储通常是 `[out_features, in_features]`，所以不能只凭画面上的“横切/竖切”判断，要看切的是输入维度还是输出维度。
 
-举例假设：
+举个例子：
 
 $$
 Y=XW
@@ -62,21 +62,19 @@ W=
 \end{bmatrix}
 $$
 
-正常计算：
+正常计算的话，得到下面结果：
 
 $$
-X=[11,14，17，20]
+X=[11，14，17，20]
 $$
 
-现在让 TP=2，两张 GPU 合作计算。
+现在让 TP = 2，两张 GPU 合作计算。
 
 按列切：
 
 ![Column Parallel](/images/image1.png)
 
-结果：两张卡得到不同位置的输出。
-
-如果下一步需要完整 \(Y\)，就把两部分拼起来：
+结果：两张卡得到不同位置的输出。如果下一步需要完整 \(Y\)，就把两部分拼起来：
 
 `[11,14] + [17,20]` → `[11,14,17,20]`
 
@@ -98,29 +96,27 @@ $$
 
 GPU 0 算了一半，GPU 1 算了一半。All-Reduce 是在哪张卡上完成的？是不是先合起来，再重新分给两张卡？
 
-不是。All-Reduce 是多张 GPU 共同参与的通信操作。
+不是。All-Reduce 是多张 GPU 共同参与的通信操作。两张 GPU 最后都拥有完整结果。不需要先把所有数据集中到 GPU 0，然后再从 GPU 0 分发出去。实际可以通过 Ring、Tree 等不同算法完成分布式通信，具体由 NCCL 等通信库和硬件环境决定。
 
 例如：
 
-GPU 0：A=[1,2,3,4]
+GPU 0：A=[1, 2, 3, 4]
 
-GPU 1： B=[10,12,14,16]
+GPU 1： B=[10, 12, 14, 16]
 
 All-Reduce（Sum）完成后：
 
-GPU 0：[11,14,17,20]
+GPU 0：[11, 14, 17, 20]
 
-GPU 1：[11,14,17,20]
-
-两张 GPU 最后都拥有完整结果。不需要先把所有数据集中到 GPU 0，然后再从 GPU 0 分发出去。实际可以通过 Ring、Tree 等不同算法完成分布式通信，具体由 NCCL 等通信库和硬件环境决定。
+GPU 1：[11, 14, 17, 20]
 
 > 结果合起来以后，下一层不是又要切开吗？
 > 
 
 这里要区分两件事：
-
 - 权重切片：已经提前存放在不同 GPU 上，不需要每一层重新切权重。
 - 计算结果：All-Reduce 后，各 GPU 已经拿到下一步需要的完整结果。
+因此两张GPU可以直接用自己的下一层权重切片继续计算
 
 ## 4. 为什么 Transformer 里要交替使用 Column Parallel 和 Row Parallel？
 
@@ -128,7 +124,29 @@ GPU 1：[11,14,17,20]
 
 一个典型的 MLP 包含两个 Linear 运算，中间有激活函数。以简化的非门控 MLP 为例：第一层 Column Parallel 的输出，刚好就是第二层 Row Parallel 需要的输入分片。第一层W1 按输出维度切，GPU 0 产生 H 的前两维，GPU 1 产生后两维。第二层 W2 按输入维度切，所以 GPU 0 恰好需要 H 的前两维，GPU 1 恰好需要后两维。
 
+这个讲的不太清楚，举个例子，假如省略MLP中间的activation，就只包含两个linear计算：
+
+H = XW1 （X的维度 1 x 2，W1的维度是 2 x 4）
+
+Y = HW2  （H的维度是 1 X 4， W2的维度是 4 x 2）
+
+H = [10, 20, 30, 40]
+
+因为W1按列切，所以得到 GPU0 上的 H1 = [10, 20]，GPU1 上的H2 = [30, 40]，这时W2按行切，正好切成[1, 2；3, 4]，[5, 6；7, 8]，所以：
+
+Y1 = [70，100]
+
+Y2 = [430，500]
+
+最后通过 All-Reduce 得到 Y= [500，600]
+
 这就是 Transformer Tensor Parallelism 里非常经典的 Column Parallel → Row Parallel 组合，也是 Megatron-style Tensor Parallelism 减少通信的关键设计之一。
+
+## 5. Ring和Tree算法
+Ring算法是把每个gpu里需要传递的矩阵分成相同大小的几个chuck，然后通过reduce-scatter算法把每个rank上的不同chunk传给按照顺序传递给下一个rank并做reduce，最后通过all-gather把每个rank已经完成reduce的chunk沿着ring传输，让其他rank也拿到
+
+## 6. KV Cache 切分
+由于现在都用MHA，不同的head可以分在不同的gpu来计算，但要注意，尽量gpu数量是kv cache head的整数倍才比较好分
 
 ## 5. TP 的优点、缺点，以及为什么不全部使用 TP
 
@@ -161,9 +179,9 @@ prefill 阶段也一样。prefill 受计算量限制（compute-bound），两张
 
 例如一个 Transformer 有 100 层，每层 Attention 和 MLP 中可能涉及多次 collective communication。如果 GPU 之间通信很慢，就可能出现：
 
-- GPU 计算完成后等待其他 GPU。
+- GPU 计算完成后等待其他 GPU。（不是同时做的吗？）
 - All-Reduce 占用大量时间。
-- GPU 数量增加，但性能没有同比提升。
+- GPU 数量增加，但性能没有同比提升。（但不是因为权重太大导致kv cache不够装吗？）
 
 所以 TP 通常更适合 GPU 之间有高速互联的环境，例如 NVLink / NVSwitch。
 
