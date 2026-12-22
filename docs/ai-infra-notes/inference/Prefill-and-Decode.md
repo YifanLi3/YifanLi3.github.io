@@ -53,3 +53,20 @@ decode 一步的完整流程（每个请求只有 1 个新 token）：
 6. 输出投影 + 残差：读 `Wo`，计算 `h = h + attn·Wo`。
 7. RMSNorm + MLP：读 `W_gate`、`W_up`、`W_down`，计算 `h = h + down(SiLU(gate(x)) * up(x))`。MLP 的权重最大，通常占整层权重的 2/3 左右。
 8. 得到新的 `h`（还是 4096 维），交给下一层。
+
+### 2.2 decode阶段，attention计算的维度
+假设 Decode 阶段，单个 Attention Head：
+- 当前只有一个 Query Token。
+- 历史上下文有 4096 个 Token（这里指参与 Attention 的总长度）。
+- Head Dimension = 128。
+
+| Tensor | Shape |
+| --- | --- |
+| Q | (1, 128) |
+| K | (4096, 128) |
+| V | (4096, 128) |
+| \(S=QK^T/\sqrt{128}\) | (1, 4096) |
+| \(P=Softmax(S)\) | (1, 4096) |
+| \(O=PV\) | (1, 128) |
+
+同一组 Attention 权重会应用到 V 的所有维度上。V 的 head 的每个维度做了加权求和

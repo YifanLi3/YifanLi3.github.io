@@ -44,6 +44,10 @@ const infraSidebar: DefaultTheme.SidebarItem[] = [
       {
         text: '第 6 章 Kernel',
         link: '/ai-infra-notes/fundamentals/Kernel'
+      },
+      {
+        text: '第 7 章 Flash Attention',
+        link: '/ai-infra-notes/fundamentals/Flash-Attention'
       }
     ]
   },
@@ -104,6 +108,10 @@ const infraSidebar: DefaultTheme.SidebarItem[] = [
       {
         text: '第 7 章 EP (Expert Parallelism)',
         link: '/ai-infra-notes/distributed-inference/Expert-parallelism'
+      },
+      {
+        text: '第 8 章 Prefill-Decode Disaggregation',
+        link: '/ai-infra-notes/distributed-inference/Prefill-Decode-Disaggregation'
       }
     ]
   },
