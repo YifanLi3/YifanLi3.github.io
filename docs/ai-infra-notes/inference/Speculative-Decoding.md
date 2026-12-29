@@ -4,9 +4,12 @@
 
 ## 1. 什么是DFlash
 
-!Screenshot 2026-12-07 at 11.03.43 PM.png
+![Draft Model 生成候选 tokens，Target Model 一次 Forward 并行验证](/images/speculative-decoding-verify.png)
+
 
 ### 1.1 小模型怎么能够猜一批？
+
+![Speculative decoding 的接受与重新采样规则](/images/speculative-decoding-acceptance.png)
 
 它先一个个出，攒成一批，再一起交给大模型验，省在“小模型跑几步便宜”。
 
@@ -49,26 +52,29 @@ accepted_count = accepted.long().cumprod(dim=1).sum(dim=1)
 
 - 首先将draft_tokens数据类型转换为int64，因为gather要求的，然后再通过unsqueeze增加一个维度
 - 第二步按照token_index第3维对应的vocab位置得到每个token的预测概率，假设第一个request的token_index是[2, 0, 3]，那么就取[2, 0, 3]对应的预测概率[0.5 0.4 0.1]，最后再squeeze是因为用了gather后result是和token_index的维度一样，不再跟target维度一致，所以要把最后一维是1去掉
-    
-    !Screenshot 2026-12-07 at 10.50.05 PM.png
-    
+
+  ![用 draft tokens [2, 0, 3] 从 Target Model 概率中 gather 出 [0.5, 0.4, 0.1]](/images/target-probs-gather.png)
+
 - 第三步类似第二步，区别在于第二步取的是主model对于3个token的预测概率，第三步是取draft mode对于3个token的预测概率
 - 第四步用Speculative Decoding 的接受概率公式，得到accepted分布
-    
-    !Screenshot 2026-12-07 at 10.52.33 PM.png
-    
-    例如：
-    
-    | Token | Target p | Draft q | Acceptance Probability |
-    | --- | --- | --- | --- |
-    | 2 | 0.5 | 0.4 | 100% |
-    | 0 | 0.4 | 0.5 | 80% |
-    | 3 | 0.1 | 0.6 | 16.67% |
-    
-    假设随机数是uniform_noise = [0.7, 0.6, 0.5]，uniform_noise * draft_at_draft = [0.28, 0.30, 0.30]，和target = [0.50, 0.40, 0.10] 比较就得到 accepted = [True, True, False]
-    
+
+  ![P_accept = min(1, p(x) / q(x))](/images/accept-probability.png)
+
+  例如：
+
+  | Token | Target p | Draft q | Acceptance Probability |
+  | --- | --- | --- | --- |
+  | 2 | 0.5 | 0.4 | 100% |
+  | 0 | 0.4 | 0.5 | 80% |
+  | 3 | 0.1 | 0.6 | 16.67% |
+
+  假设随机数是uniform_noise = [0.7, 0.6, 0.5]，uniform_noise * draft_at_draft = [0.28, 0.30, 0.30]，和target = [0.50, 0.40, 0.10] 比较就得到 accepted = [True, True, False]
+
 - 第五步**计算连续接受的 token 数量，假设 Draft Model 一次生成了五个 token，验证结果为：accepted = [True, True, False, True, True]，**正确答案是 `2`。**Speculative Decoding 只能接受连续的 token prefix。一旦某个 token 被拒绝，后面的 token 即使通过概率验证，也不能继续接受。**这是因为后面的 token 都是基于前面 draft token 的上下文生成的。如果第三个 token 被拒绝，第四、第五个 token 的生成上下文就可能不再正确。
     - `cumprod` 是 cumulative product，即累计乘积。**[True, True, False, True, True] —> [1, 1, 0, 0, 0]**
+
+In speculative decoding, the draft model first samples a token. The target model then calculates the acceptance probability by dividing its own probability of that token by the draft model's probability, capped at 1. A random number is generated to determine whether to accept or reject the token. If the token is rejected, we subtract the draft probability distribution from the target probability distribution, set negative values to zero, normalize the remaining probabilities, and sample a replacement token.
+
 ## 2. 什么是Eagle3
 
 EAGLE-3 则是小模型借助大模型的中间特征,一个词一个词地猜,攒出一批再交给大模型。
