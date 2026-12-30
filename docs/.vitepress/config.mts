@@ -112,6 +112,10 @@ const infraSidebar: DefaultTheme.SidebarItem[] = [
       {
         text: '第 8 章 Prefill-Decode Disaggregation',
         link: '/ai-infra-notes/distributed-inference/Prefill-Decode-Disaggregation'
+      },
+      {
+        text: '第 9 章 KV Cache Disaggregation',
+        link: '/ai-infra-notes/distributed-inference/KV-Cache-Disaggregation'
       }
     ]
   },
