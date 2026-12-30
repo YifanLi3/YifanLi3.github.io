@@ -56,23 +56,27 @@ const infraSidebar: DefaultTheme.SidebarItem[] = [
     collapsed: false,
     items: [
       {
-        text: '第 1 章 Prefill and Decode',
+        text: '第 1 章 一个请求的旅程',
+        link: '/ai-infra-notes/inference/Request-Journey'
+      },
+      {
+        text: '第 2 章 Prefill and Decode',
         link: '/ai-infra-notes/inference/Prefill-and-Decode'
       },
       {
-        text: '第 2 章 Paged Attention',
+        text: '第 3 章 Paged Attention',
         link: '/ai-infra-notes/inference/Paged-Attention'
       },
       {
-        text: '第 3 章 Continuous Batching',
+        text: '第 4 章 Continuous Batching',
         link: '/ai-infra-notes/inference/Continuous-Batching'
       },
       {
-        text: '第 4 章 Prefix Caching',
+        text: '第 5 章 Prefix Caching',
         link: '/ai-infra-notes/inference/Prefix-Caching'
       },
       {
-        text: '第 5 章 Speculative Decoding',
+        text: '第 6 章 Speculative Decoding',
         link: '/ai-infra-notes/inference/Speculative-Decoding'
       }
     ]

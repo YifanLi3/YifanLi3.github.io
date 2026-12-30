@@ -1,4 +1,4 @@
-# 第 1 章 Prefill and Decode
+# 第 2 章 Prefill and Decode
 ## **1. 什么是 prefill？**
 
 当你输入一个 prompt，比如 “What is the capital of California:”，模型需要先处理这些输入，叫做 **prefill**。在这阶段，模型会：
