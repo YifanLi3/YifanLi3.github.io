@@ -31,7 +31,7 @@ class KVCache:
         return torch.cat(keys, dim=0), torch.cat(values, dim=0)   # 每次都把全部历史复制成一个新张量
 
     def free(self, seq_id):
-        self.cache.pop(seq_id, None)
+        del self.cache[seq_id]
 ```
 
 注意 `k` 的形状必须是 `[n, H, D]`：decode 时就算只有 1 个 token，也要是 `[1, H, D]` 而不是 `[H, D]`，否则 `cat(dim=0)` 拼的是 head 维，形状不报错但结果是错的。
@@ -54,25 +54,31 @@ decode 一步的流程：新 token 的 K、V 先 `append` 进去，再用 `get()
 class PreallocKVCache:
     def __init__(self, max_len, num_heads, head_dim):
         self.shape = (max_len, num_heads, head_dim)
-        self.cache = {}   # seq_id -> [K buffer, V buffer, 当前长度]
+        self.kv = {}     # seq_id -> (K buffer, V buffer)
+        self.lens = {}   # seq_id -> 当前长度
 
     def append(self, seq_id, k, v):   # k, v: [n, H, D]
-        if seq_id not in self.cache:
-            self.cache[seq_id] = [torch.empty(self.shape, device="cuda"),
-                                  torch.empty(self.shape, device="cuda"), 0]
-        entry = self.cache[seq_id]
-        K, V, length = entry
+        if seq_id not in self.kv:
+            self.kv[seq_id] = (torch.empty(self.shape, device="cuda"),
+                               torch.empty(self.shape, device="cuda"))
+            self.lens[seq_id] = 0
+
+        K, V = self.kv[seq_id]
+        length = self.lens[seq_id]
         n = k.shape[0]
+        assert length + n <= self.shape[0], f"seq {seq_id} 超过 max_len {self.shape[0]}"
         K[length:length + n] = k
         V[length:length + n] = v
-        entry[2] = length + n
+        self.lens[seq_id] = length + n
 
     def get(self, seq_id):
-        K, V, length = self.cache[seq_id]
+        K, V = self.kv[seq_id]
+        length = self.lens[seq_id]
         return K[:length], V[:length]   # 切片是 view，不复制
 
     def free(self, seq_id):
-        self.cache.pop(seq_id, None)
+        del self.kv[seq_id]
+        del self.lens[seq_id]
 ```
 
 ### 2.1 问题：预留了但用不上
@@ -81,6 +87,7 @@ class PreallocKVCache:
 
 - **内部碎片**：按 `max_len = 2048` 预留，每个 sequence 要占 1.6GB。如果平均只用 500 个 token，大约 75% 的预留空间是空的，而且别的 sequence 也用不了。
 - **长度事先不知道**：请求开始时不知道 decode 会生成多少 token，只能按最坏情况预留。
+- **必须事先定上限**：`max_len` 定小了，长请求放不下；定大了，就是上面说的浪费。代码里的 `assert` 不能省：decode 时越界写入不会报错，`[1, H, D]` 会被广播进一个 0 行的空切片，新 token 被悄悄丢掉。
 
 vLLM 论文统计，现有系统里 60% ~ 80% 的 KV Cache 显存被浪费了。显存浪费直接意味着 batch size 上不去，吞吐也就上不去。
 
@@ -148,8 +155,9 @@ class PagedKVCache:
         return k, v
 
     def free(self, seq_id):
-        self.allocator.release(self.block_tables.pop(seq_id, []))
-        self.lens.pop(seq_id, None)
+        self.allocator.release(self.block_tables[seq_id])
+        del self.block_tables[seq_id]
+        del self.lens[seq_id]
 ```
 
 ![Request A 的 Logical Blocks 通过 Block Table 映射到 GPU KV Cache Pool 中的 Physical Blocks](/images/block-table.png)

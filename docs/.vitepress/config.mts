@@ -162,6 +162,16 @@ const infraSidebar: DefaultTheme.SidebarItem[] = [
         link: '/ai-infra-notes/sglang-omni/DiT'
       }
     ]
+  },
+  {
+    text: 'Part VI — Inference System Design',
+    collapsed: false,
+    items: [
+      {
+        text: '第 1 章 Design a multi-LoRA LLM inference serving system',
+        link: '/ai-infra-notes/inference-system-design/Multi-LoRA-Serving'
+      }
+    ]
   }
 ]
 
