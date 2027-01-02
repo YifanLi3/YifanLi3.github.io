@@ -81,12 +81,39 @@ Request 进入 vLLM 的等待队列，同时触发 Adapter Manager 检查 Adapte
 
 ### 第六步，Technical Deep Dive
 
-回忆刚才的设计，你需要深入讲五个问题：
-- Adapter Manager：三级存储、异步加载、LRU eviction、reference counting。
-- Global Router：如何平衡 adapter cache hit rate 和 GPU load balancing。
-- Scheduler：如何处理 adapter 尚未加载的请求，以及避免 starvation。
-- Multi-LoRA Kernel：不同 adapter 的 requests 如何在同一个 batch 里面计算。
-- KV Cache：为什么不同 adapter 的 prefix cache 需要隔离。
+回忆刚才的设计，你需要深入讲几个问题：
+
+Adapter Manager：三级存储、异步加载、LRU eviction、reference counting。
+>
+>
+Global Router：如何平衡 adapter cache hit rate 和 GPU load balancing。
+>
+>
+Scheduler：如何处理 adapter 尚未加载的请求，以及避免 starvation。
+>
+>
+Multi-LoRA Kernel：不同 adapter 的 requests 如何在同一个 batch 里面计算。
+>
+>
+KV Cache：为什么不同 adapter 的 prefix cache 需要隔离。
+>
+>
+
+怎么设计multi LoRA scheduler，平衡延迟，吞吐和公平？
+> 假设一个vLLM instance跑在一张gpu上，每轮有512个token的预算，现在有100个正在decode的请求，每个prompt是1000token；
+先假设adapter都ready，KV空间也足够。第一反应可以是decode优先，这一轮100个token生成；剩下412个给某个新请求做chunked prefill，这样正在输出的客户不会被卡住。
+但如果decode涨到500个，新请求ttft就会变差。反过来，prefill优先能更快启动却可能导致decode停顿，TPOT变差。
+这就是核心取舍，我选择用SLO aware的动态调度，先约定目标，如果TPOT快超了，就优先decode，缩小prefill chunk，如果TTFT快超了，就多给prefill些预算。
+>
+
+假设同一张gpu来了20个请求，10个adapter，但平均2个request用一个adapter，怎么设计？
+> 让20个组一个mixed batch，base部分20个token一起做矩阵乘，LoRA部分按ID分10组，用grouped GEMM或者multi LoRA kernel，把这些尽量一起计算
+>
+
+假设hbm快满了，一个冷门adapter请求刚进来，而热门adapter A还有很多请求在跑，你会淘汰谁，什么时候加载，以及怎么保证不把不在用的adapter踢掉？
+>只要活跃的在用，reference count大于0，就不能淘汰，然后空闲的adapter可以LRU，也可以更进一步，考虑把重新加载成本，大小，预测热度等权重加上。
+如果暂时没有空间，就排队，换个instance，或者拒绝。核心是保护已经在跑的服务。
+>
 
 ## **Reference**
 
@@ -96,3 +123,4 @@ Request 进入 vLLM 的等待队列，同时触发 Adapter Manager 检查 Adapte
 | Baseten: Practical LoRA Research | Multi-tenant batching 和 kernel 实现 |
 | Baseten: Multi-LoRA RL Inference at Scale | 更深入的分布式计算和性能优化 |
 | vLLM LoRA Adapters | 实际 inference engine 如何支持 LoRA |
+
